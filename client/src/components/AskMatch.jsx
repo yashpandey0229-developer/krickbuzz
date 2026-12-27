@@ -1,13 +1,8 @@
 import React, { useState } from 'react';
-import { Sparkles, Mic, MicOff, Send } from 'lucide-react';
+import { Mic, MicOff } from 'lucide-react';
 import { apiRequest } from '../api';
 
-const QUICK_QUESTIONS = [
-  'Who is the top scorer?',
-  'What is the current score?',
-  'Who is the best bowler?',
-  'How many sixes so far?',
-];
+const QUICK_QUESTIONS = ['Top scorer?', 'Best bowler?', 'Sixes so far?'];
 
 export default function AskMatch({ matchId }) {
   const [question, setQuestion] = useState('');
@@ -36,8 +31,7 @@ export default function AskMatch({ matchId }) {
   }
 
   function handleVoiceInput() {
-    const SpeechRecognition =
-      window.SpeechRecognition || window.webkitSpeechRecognition;
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
       setError('Voice input is not supported in this browser. Try Chrome or Edge.');
       return;
@@ -71,17 +65,11 @@ export default function AskMatch({ matchId }) {
   return (
     <section
       aria-label="Ask the match AI assistant"
-      className="rounded-2xl border border-indigo-500/30 bg-gradient-to-br from-slate-900/90 to-indigo-950/35 p-4 space-y-3"
+      className="rounded-3xl bg-white border border-slate-200/80 p-5 sm:p-6 shadow-sm space-y-3.5"
     >
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Sparkles className="h-4 w-4 text-indigo-400" />
-          <h3 className="text-sm font-semibold text-slate-100">Ask the Match</h3>
-        </div>
-        <span className="text-[10px] font-medium text-indigo-300 bg-indigo-500/15 border border-indigo-400/30 rounded-full px-2 py-0.5">
-          Grounded AI + Voice
-        </span>
-      </div>
+      <h3 className="text-base font-extrabold text-[#0D1530] tracking-tight">
+        Curious? Ask the match.
+      </h3>
 
       <div className="flex flex-wrap gap-1.5">
         {QUICK_QUESTIONS.map((q) => (
@@ -89,7 +77,7 @@ export default function AskMatch({ matchId }) {
             key={q}
             type="button"
             onClick={() => submitQuestion(q)}
-            className="rounded-full border border-slate-700 bg-slate-950/60 hover:border-indigo-400/60 px-2.5 py-1 text-[11px] text-slate-300 hover:text-white transition"
+            className="rounded-full border border-slate-200 bg-[#F8FAFD] hover:border-[#2546F0] hover:text-[#2546F0] px-3 py-1 text-[11px] font-semibold text-slate-600 transition"
           >
             {q}
           </button>
@@ -101,53 +89,52 @@ export default function AskMatch({ matchId }) {
           e.preventDefault();
           submitQuestion();
         }}
-        className="flex gap-2"
+        className="flex items-center gap-2"
       >
         <input
           type="text"
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
-          placeholder="Ask about score, top scorer, wickets…"
+          placeholder="Type your question"
           aria-label="Ask a question about the match"
-          className="flex-1 rounded-xl border border-slate-700 bg-slate-950/80 px-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:border-indigo-400 focus:outline-none"
+          className="flex-1 min-w-0 rounded-full border border-slate-200 bg-[#F8FAFD] px-4 py-2 text-xs text-[#0D1530] placeholder-slate-400 focus:border-[#2546F0] focus:bg-white focus:outline-none"
         />
         <button
           type="button"
           onClick={handleVoiceInput}
           aria-label="Ask with voice"
           title="Voice Ask the Match"
-          className={`inline-flex items-center justify-center rounded-xl border px-2.5 transition ${
+          className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition ${
             listening
-              ? 'border-rose-400 bg-rose-500/20 text-rose-300 animate-pulse'
-              : 'border-slate-700 bg-slate-800/80 text-slate-300 hover:border-indigo-400'
+              ? 'border-rose-400 bg-rose-50 text-rose-600 animate-pulse'
+              : 'border-slate-200 bg-[#F8FAFD] text-slate-500 hover:border-[#2546F0] hover:text-[#2546F0]'
           }`}
         >
-          {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+          {listening ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
         </button>
         <button
           type="submit"
           disabled={loading}
-          aria-label="Submit question"
-          className="inline-flex items-center justify-center rounded-xl bg-indigo-500 hover:bg-indigo-400 disabled:opacity-50 px-3 text-white transition"
+          className="rounded-full bg-[#2546F0] hover:bg-[#1D3AD6] disabled:opacity-50 px-4 py-2 text-xs font-bold text-white transition shrink-0"
         >
-          <Send className="h-4 w-4" />
+          Ask
         </button>
       </form>
 
       {error && (
-        <p role="alert" className="text-xs text-rose-300">
+        <p role="alert" className="text-xs text-rose-600">
           {error}
         </p>
       )}
 
       {loading && (
-        <p className="text-xs text-indigo-300 animate-pulse">Checking stored match data…</p>
+        <p className="text-xs text-[#2546F0] animate-pulse">Checking stored match data…</p>
       )}
 
       {!loading && answer && (
         <div
           role="status"
-          className="rounded-xl border border-indigo-400/25 bg-slate-950/70 p-3 text-xs text-slate-100 leading-relaxed"
+          className="rounded-2xl bg-[#F4F6FB] border border-slate-200/80 p-3 text-xs text-[#0D1530] leading-relaxed"
         >
           {answer}
         </div>

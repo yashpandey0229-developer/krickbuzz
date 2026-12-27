@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { MessageSquare, Send, ShieldAlert } from 'lucide-react';
+import { Send, ShieldAlert } from 'lucide-react';
 import { apiRequest } from '../api';
 
 export default function FanChat({ matchId, messages, user, onRequireAuth }) {
@@ -45,73 +45,89 @@ export default function FanChat({ matchId, messages, user, onRequireAuth }) {
   return (
     <section
       aria-label="Live fan chat"
-      className="rounded-2xl border border-slate-800/90 bg-slate-900/80 flex flex-col h-[340px]"
+      className="rounded-3xl bg-white border border-slate-200/80 p-5 sm:p-6 shadow-sm flex flex-col max-h-[380px]"
     >
-      <div className="px-4 py-3 border-b border-slate-800/80 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <MessageSquare className="h-4 w-4 text-sky-400" />
-          <h3 className="text-sm font-semibold text-slate-100">Fan Chat</h3>
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <div>
+          <h3 className="text-base font-extrabold text-[#0D1530] tracking-tight">
+            {messages.length === 0 ? 'The stands are quiet' : 'Fan chat'}
+          </h3>
+          <p className="text-[11px] text-slate-400">
+            Be the first to cheer. Chat is AI moderated.
+          </p>
         </div>
-        <span className="text-[10px] text-slate-400">AI Moderated · 5/10s</span>
+        <span className="text-[10px] font-semibold text-slate-400 bg-[#F4F6FB] px-2 py-0.5 rounded-full">
+          5 / 10s
+        </span>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-3 space-y-2" role="log" aria-live="polite">
-        {messages.length === 0 ? (
-          <p className="text-xs text-slate-500 text-center py-8">
-            No messages yet. Start cheering!
-          </p>
-        ) : (
-          messages.map((m) => {
+      {messages.length > 0 && (
+        <div className="flex-1 overflow-y-auto space-y-2 mb-3 pr-1 max-h-48" role="log" aria-live="polite">
+          {messages.map((m) => {
             const mine = user && m.userId === user.id;
             return (
               <div
                 key={m.id}
-                className={`rounded-xl px-3 py-2 text-xs max-w-[90%] ${
+                className={`rounded-2xl px-3 py-2 text-xs max-w-[90%] ${
                   mine
-                    ? 'ml-auto bg-sky-500/20 border border-sky-400/30 text-sky-50'
-                    : 'bg-slate-950/70 border border-slate-800 text-slate-200'
+                    ? 'ml-auto bg-[#2546F0] text-white'
+                    : 'bg-[#F4F6FB] text-[#0D1530]'
                 }`}
               >
-                <div className="text-[10px] font-semibold text-slate-400 mb-0.5">
+                <div
+                  className={`text-[10px] font-bold mb-0.5 ${
+                    mine ? 'text-blue-100' : 'text-slate-400'
+                  }`}
+                >
                   {m.userName}
                 </div>
                 <p className="break-words">{m.text}</p>
               </div>
             );
-          })
-        )}
-        <div ref={endRef} />
-      </div>
+          })}
+          <div ref={endRef} />
+        </div>
+      )}
 
       {error && (
         <div
           role="alert"
-          className="mx-3 mb-2 flex items-center gap-1.5 rounded-lg bg-rose-500/15 border border-rose-500/30 px-2.5 py-1.5 text-[11px] text-rose-200"
+          className="mb-2 flex items-center gap-1.5 rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-[11px] text-rose-700"
         >
           <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
-      <form onSubmit={handleSend} className="p-3 pt-1 flex gap-2 border-t border-slate-800/60">
-        <input
-          type="text"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder={user ? 'Say something about the match…' : 'Sign in to join chat…'}
-          maxLength={300}
-          aria-label="Chat message"
-          className="flex-1 rounded-xl border border-slate-700 bg-slate-950/80 px-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:border-sky-400 focus:outline-none"
-        />
+      {user ? (
+        <form onSubmit={handleSend} className="flex items-center gap-2 pt-1">
+          <input
+            type="text"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="Cheer for your team…"
+            maxLength={300}
+            aria-label="Chat message"
+            className="flex-1 min-w-0 rounded-full border border-slate-200 bg-[#F8FAFD] px-4 py-2 text-xs text-[#0D1530] placeholder-slate-400 focus:border-[#2546F0] focus:bg-white focus:outline-none"
+          />
+          <button
+            type="submit"
+            disabled={sending}
+            aria-label="Send message"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#2546F0] hover:bg-[#1D3AD6] disabled:opacity-50 text-white transition"
+          >
+            <Send className="h-3.5 w-3.5" />
+          </button>
+        </form>
+      ) : (
         <button
-          type="submit"
-          disabled={sending}
-          aria-label="Send message"
-          className="inline-flex items-center justify-center rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-50 px-3 text-slate-950 transition focus:outline-none focus:ring-2 focus:ring-sky-300"
+          type="button"
+          onClick={onRequireAuth}
+          className="text-left text-xs font-bold text-[#2546F0] hover:underline pt-1"
         >
-          <Send className="h-4 w-4" />
+          Sign in to join fan chat
         </button>
-      </form>
+      )}
     </section>
   );
 }

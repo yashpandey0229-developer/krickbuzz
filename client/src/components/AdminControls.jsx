@@ -8,7 +8,7 @@ export default function AdminControls({ matchId, user }) {
 
   if (!user || user.role !== 'admin') return null;
 
-  async function simulate(override = null, label = 'Next ball') {
+  async function simulate(override = null, label = 'next ball') {
     setBusy(true);
     setMsg('');
     try {
@@ -16,7 +16,7 @@ export default function AdminControls({ matchId, user }) {
         method: 'POST',
         body: JSON.stringify(override || {}),
       });
-      setMsg(`Simulated ${label} (seq #${data.ball.seq})`);
+      setMsg(`Simulated ${label} (#${data.ball.seq})`);
     } catch (err) {
       setMsg(err.message);
     } finally {
@@ -25,9 +25,9 @@ export default function AdminControls({ matchId, user }) {
   }
 
   return (
-    <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 flex flex-wrap items-center justify-between gap-3">
-      <div className="flex items-center gap-2 text-xs font-semibold text-emerald-300">
-        <ShieldCheck className="h-4 w-4" />
+    <div className="rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="flex items-center gap-2 text-xs font-bold text-emerald-800">
+        <ShieldCheck className="h-4 w-4 text-emerald-600" />
         <span>Admin Simulator Controls</span>
       </div>
       <div className="flex flex-wrap items-center gap-2">
@@ -35,7 +35,7 @@ export default function AdminControls({ matchId, user }) {
           type="button"
           disabled={busy}
           onClick={() => simulate(null, 'random ball')}
-          className="inline-flex items-center gap-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 px-2.5 py-1.5 text-[11px] font-bold text-slate-950 transition"
+          className="inline-flex items-center gap-1 rounded-full bg-[#0D1530] hover:bg-slate-800 disabled:opacity-50 px-3 py-1.5 text-[11px] font-bold text-white transition"
         >
           <Play className="h-3 w-3" /> Next Ball
         </button>
@@ -43,7 +43,7 @@ export default function AdminControls({ matchId, user }) {
           type="button"
           disabled={busy}
           onClick={() => simulate({ runs: 6 }, 'SIX')}
-          className="inline-flex items-center gap-1 rounded-lg bg-sky-500 hover:bg-sky-400 disabled:opacity-50 px-2.5 py-1.5 text-[11px] font-bold text-slate-950 transition"
+          className="inline-flex items-center gap-1 rounded-full bg-[#2546F0] hover:bg-[#1D3AD6] disabled:opacity-50 px-3 py-1.5 text-[11px] font-bold text-white transition"
         >
           <Zap className="h-3 w-3" /> Hit 6
         </button>
@@ -51,11 +51,11 @@ export default function AdminControls({ matchId, user }) {
           type="button"
           disabled={busy}
           onClick={() => simulate({ isWicket: true, wicketType: 'bowled' }, 'WICKET')}
-          className="inline-flex items-center gap-1 rounded-lg bg-rose-500 hover:bg-rose-400 disabled:opacity-50 px-2.5 py-1.5 text-[11px] font-bold text-white transition"
+          className="inline-flex items-center gap-1 rounded-full bg-[#EF4444] hover:bg-red-600 disabled:opacity-50 px-3 py-1.5 text-[11px] font-bold text-white transition"
         >
           Wicket
         </button>
-        {msg && <span className="text-[11px] text-emerald-200">{msg}</span>}
+        {msg && <span className="text-[11px] font-medium text-emerald-700">{msg}</span>}
       </div>
     </div>
   );

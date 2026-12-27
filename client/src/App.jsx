@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Wifi, WifiOff, RefreshCw, LogOut, User, Activity } from 'lucide-react';
+import { Bell, BellRing, LogOut } from 'lucide-react';
 import {
   apiRequest,
   getStoredUser,
@@ -31,9 +31,9 @@ export default function App() {
   const [messages, setMessages] = useState([]);
   const [summaries, setSummaries] = useState([]);
 
-  const [wsState, setWsState] = useState('connecting'); // connecting | live | reconnecting | offline
+  const [wsState, setWsState] = useState('connecting');
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
-  const [mobileTab, setMobileTab] = useState('feed'); // feed | predict | chat | ask
+  const [mobileTab, setMobileTab] = useState('live'); // live | scorecard | predict | chat
 
   const [pushEnabled, setPushEnabled] = useState(false);
   const [pushLoading, setPushLoading] = useState(false);
@@ -56,7 +56,6 @@ export default function App() {
     }
   }, []);
 
-  // Load initial snapshot + offline fallback
   useEffect(() => {
     let cancelled = false;
     async function bootstrap() {
@@ -91,9 +90,7 @@ export default function App() {
         setLeaderboard(lbData.leaderboard || []);
         setMessages(chatData.messages || []);
       } catch {
-        if (!cancelled) {
-          setIsOffline(true);
-        }
+        if (!cancelled) setIsOffline(true);
       }
     }
 
@@ -112,7 +109,6 @@ export default function App() {
     };
   }, [loadMyPredictions]);
 
-  // WebSocket hub with automatic reconnect & seq-based replay (never misses a ball)
   useEffect(() => {
     let unmounted = false;
 
@@ -143,27 +139,21 @@ export default function App() {
         }
 
         if (msg.type === 'ball') {
-          if (msg.seq > lastSeqRef.current) {
-            lastSeqRef.current = msg.seq;
-          }
+          if (msg.seq > lastSeqRef.current) lastSeqRef.current = msg.seq;
           setBalls((prev) => {
             if (prev.some((b) => b.seq === msg.seq)) return prev;
             return [...prev, msg].sort((a, b) => a.seq - b.seq);
           });
         } else if (msg.type === 'commentary') {
           setBalls((prev) =>
-            prev.map((b) =>
-              b.seq === msg.seq ? { ...b, commentary: msg.commentary } : b
-            )
+            prev.map((b) => (b.seq === msg.seq ? { ...b, commentary: msg.commentary } : b))
           );
         } else if (msg.type === 'scorecard') {
           setScorecard(msg.scorecard);
           cacheScorecard(MATCH_ID, msg.scorecard);
         } else if (msg.type === 'leaderboard') {
           setLeaderboard(msg.leaderboard || []);
-          if (msg.scoredOver) {
-            loadMyPredictions();
-          }
+          if (msg.scoredOver) loadMyPredictions();
         } else if (msg.type === 'chat') {
           setMessages((prev) => {
             if (prev.some((m) => m.id === msg.message.id)) return prev;
@@ -234,7 +224,6 @@ export default function App() {
       });
       setPushEnabled(true);
     } catch {
-      // Fallback: browser notification permission granted even if push service unavailable
       if (Notification.permission === 'granted') setPushEnabled(true);
     } finally {
       setPushLoading(false);
@@ -247,56 +236,51 @@ export default function App() {
     setMyPredictions([]);
   }
 
-  return (
-    <div className="min-h-screen flex flex-col">
-      {/* Top Navbar */}
-      <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-[#090d16]/85 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="h-8 w-8 rounded-xl bg-gradient-to-br from-rose-500 to-amber-500 flex items-center justify-center shadow-lg shadow-rose-900/30">
-              <Activity className="h-4 w-4 text-white" />
-            </div>
-            <div>
-              <span className="font-extrabold tracking-tight text-white text-sm sm:text-base">
-                Krikbuzz<span className="text-emerald-400"> Live</span>
-              </span>
-              <span className="hidden sm:inline text-[11px] text-slate-400 ml-2">
-                Real-time AI Match Centre
-              </span>
-            </div>
-          </div>
+  const lastBall = balls.length > 0 ? balls[balls.length - 1] : null;
 
+  return (
+    <div className="min-h-screen flex flex-col bg-[#F4F6FB]">
+      {/* Clean White Header */}
+      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            {/* WebSocket Status Pill */}
+            <span className="font-black tracking-tight text-lg sm:text-xl text-[#0D1530]">
+              Krikbuzz <span className="text-[#2546F0]">Live</span>
+            </span>
             <span
               role="status"
-              aria-label={`Connection status: ${wsState}`}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium ${
+              title={`Connection: ${wsState}`}
+              className={`h-2 w-2 rounded-full ${
                 wsState === 'live'
-                  ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
+                  ? 'bg-emerald-500 animate-live-dot'
                   : wsState === 'reconnecting'
-                  ? 'border-amber-500/40 bg-amber-500/10 text-amber-300'
-                  : 'border-rose-500/40 bg-rose-500/10 text-rose-300'
+                  ? 'bg-amber-400 animate-pulse'
+                  : 'bg-rose-500'
+              }`}
+            />
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleTogglePush}
+              disabled={pushLoading}
+              className={`hidden sm:inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
+                pushEnabled
+                  ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
+                  : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
               }`}
             >
-              {wsState === 'live' ? (
-                <Wifi className="h-3 w-3" />
-              ) : wsState === 'reconnecting' ? (
-                <RefreshCw className="h-3 w-3 animate-spin" />
-              ) : (
-                <WifiOff className="h-3 w-3" />
-              )}
-              <span className="capitalize">{wsState}</span>
-            </span>
+              {pushEnabled ? <BellRing className="h-3.5 w-3.5" /> : <Bell className="h-3.5 w-3.5" />}
+              <span>{pushEnabled ? 'Alerts on' : 'Wicket alerts'}</span>
+            </button>
 
-            {/* Auth Button */}
             {user ? (
               <div className="flex items-center gap-2">
-                <span className="hidden sm:inline-flex items-center gap-1.5 text-xs text-slate-300 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1">
-                  <User className="h-3.5 w-3.5 text-emerald-400" />
-                  <span>{user.name}</span>
+                <span className="hidden sm:inline text-xs font-bold text-[#0D1530] bg-[#F1F4FA] rounded-full px-3 py-1.5">
+                  {user.name}
                   {user.role === 'admin' && (
-                    <span className="text-[10px] font-bold uppercase text-emerald-400">
+                    <span className="ml-1.5 text-[10px] font-extrabold uppercase text-[#2546F0]">
                       Admin
                     </span>
                   )}
@@ -305,7 +289,7 @@ export default function App() {
                   type="button"
                   onClick={handleLogout}
                   aria-label="Sign out"
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 hover:bg-slate-800 px-2.5 py-1.5 text-xs text-slate-300 transition"
+                  className="inline-flex items-center gap-1 rounded-full bg-[#0D1530] hover:bg-slate-800 px-3.5 py-1.5 text-xs font-bold text-white transition"
                 >
                   <LogOut className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">Sign out</span>
@@ -315,9 +299,9 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setAuthOpen(true)}
-                className="rounded-lg bg-emerald-500 hover:bg-emerald-400 px-3 py-1.5 text-xs font-bold text-slate-950 transition"
+                className="rounded-full bg-[#0D1530] hover:bg-slate-800 px-4 py-1.5 text-xs font-bold text-white transition"
               >
-                Sign In
+                Sign in
               </button>
             )}
           </div>
@@ -325,38 +309,36 @@ export default function App() {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-4 sm:py-6 space-y-4 sm:space-y-5">
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-6 space-y-5">
         <Scoreboard
           scorecard={scorecard}
+          lastBall={lastBall}
           summaries={summaries}
           isOffline={isOffline}
           cachedAt={cachedAt}
-          pushEnabled={pushEnabled}
-          pushLoading={pushLoading}
-          onTogglePush={handleTogglePush}
         />
 
         <AdminControls matchId={MATCH_ID} user={user} />
 
-        {/* Mobile Tabs */}
+        {/* Mobile Tab Switcher */}
         <nav
           aria-label="Match centre sections"
-          className="grid grid-cols-4 gap-1 rounded-xl border border-slate-800 bg-slate-900/90 p-1 lg:hidden"
+          className="grid grid-cols-4 gap-1 rounded-full bg-white border border-slate-200 p-1 lg:hidden shadow-sm"
         >
           {[
-            { id: 'feed', label: 'Feed' },
+            { id: 'live', label: 'Live' },
+            { id: 'scorecard', label: 'Scorecard' },
             { id: 'predict', label: 'Predict' },
             { id: 'chat', label: 'Chat' },
-            { id: 'ask', label: 'Ask AI' },
           ].map((t) => (
             <button
               key={t.id}
               type="button"
               onClick={() => setMobileTab(t.id)}
-              className={`rounded-lg py-2 text-xs font-semibold transition ${
+              className={`rounded-full py-2 text-xs font-bold transition ${
                 mobileTab === t.id
-                  ? 'bg-emerald-500 text-slate-950'
-                  : 'text-slate-400 hover:text-slate-100'
+                  ? 'bg-[#0D1530] text-white'
+                  : 'text-slate-500 hover:text-[#0D1530]'
               }`}
             >
               {t.label}
@@ -364,20 +346,34 @@ export default function App() {
           ))}
         </nav>
 
-        {/* Desktop 3-column grid / Mobile tabbed view */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
-          {/* Left: Ball-by-ball commentary */}
-          <div className={`lg:col-span-5 ${mobileTab === 'feed' ? 'block' : 'hidden lg:block'}`}>
-            <BallFeed balls={balls} />
-          </div>
-
-          {/* Middle: Predictions + Leaderboard + Ask the Match */}
+        {/* Main 2-Column Desktop Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* Left: Commentary & Scorecard */}
           <div
-            className={`lg:col-span-4 space-y-4 ${
-              mobileTab === 'predict' || mobileTab === 'ask' ? 'block' : 'hidden lg:block'
+            className={`lg:col-span-7 xl:col-span-8 ${
+              mobileTab === 'live' || mobileTab === 'scorecard' ? 'block' : 'hidden lg:block'
             }`}
           >
-            <div className={mobileTab === 'ask' ? 'hidden lg:block' : 'block'}>
+            <BallFeed
+              balls={balls}
+              scorecard={scorecard}
+              forceTab={
+                typeof window !== 'undefined' && window.innerWidth < 1024
+                  ? mobileTab === 'scorecard'
+                    ? 'scorecard'
+                    : 'commentary'
+                  : null
+              }
+            />
+          </div>
+
+          {/* Right: Dark Predict Card + Ask Match + Fan Chat */}
+          <div
+            className={`lg:col-span-5 xl:col-span-4 space-y-5 ${
+              mobileTab === 'predict' || mobileTab === 'chat' ? 'block' : 'hidden lg:block'
+            }`}
+          >
+            <div className={mobileTab === 'chat' ? 'hidden lg:block' : 'block'}>
               <PredictionsPanel
                 matchId={MATCH_ID}
                 scorecard={scorecard}
@@ -388,24 +384,24 @@ export default function App() {
                 onRequireAuth={() => setAuthOpen(true)}
               />
             </div>
-            <div className={mobileTab === 'predict' ? 'hidden lg:block' : 'block'}>
+
+            <div className={mobileTab === 'chat' ? 'hidden lg:block' : 'block'}>
               <AskMatch matchId={MATCH_ID} />
             </div>
-          </div>
 
-          {/* Right: Moderated Fan Chat */}
-          <div className={`lg:col-span-3 ${mobileTab === 'chat' ? 'block' : 'hidden lg:block'}`}>
-            <FanChat
-              matchId={MATCH_ID}
-              messages={messages}
-              user={user}
-              onRequireAuth={() => setAuthOpen(true)}
-            />
+            <div className={mobileTab === 'predict' ? 'hidden lg:block' : 'block'}>
+              <FanChat
+                matchId={MATCH_ID}
+                messages={messages}
+                user={user}
+                onRequireAuth={() => setAuthOpen(true)}
+              />
+            </div>
           </div>
         </div>
       </main>
 
-      <footer className="border-t border-slate-800/60 py-4 text-center text-[11px] text-slate-500">
+      <footer className="py-6 text-center text-xs text-slate-400">
         Krikbuzz Live · Real-time cricket match centre with grounded AI commentary &amp; Q&amp;A
       </footer>
 
