@@ -70,12 +70,8 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
     doAuth(endpoint, payload);
   }
 
-  function loginDemo(type) {
-    if (type === 'admin') {
-      doAuth('/api/auth/login', { email: 'admin@krikbuzz.live', password: 'Admin@12345' });
-    } else {
-      doAuth('/api/auth/login', { email: 'fan@krikbuzz.live', password: 'Fan@12345' });
-    }
+  function loginDemo() {
+    doAuth('/api/auth/login', { email: 'fan@krikbuzz.live', password: 'Fan@12345' });
   }
 
   return (
@@ -201,22 +197,14 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
             </button>
           </form>
 
-          <div className="mt-3 space-y-2">
+          <div className="mt-3">
             <button
               type="button"
               disabled={loading}
-              onClick={() => loginDemo('fan')}
+              onClick={loginDemo}
               className="w-full rounded-full border border-slate-200 hover:border-[#2546F0] hover:text-[#2546F0] py-2 text-xs font-bold text-[#0D1530] transition"
             >
               Try as demo fan
-            </button>
-            <button
-              type="button"
-              disabled={loading}
-              onClick={() => loginDemo('admin')}
-              className="w-full text-center text-[11px] font-semibold text-slate-400 hover:text-[#0D1530] transition"
-            >
-              Sign in as demo admin
             </button>
           </div>
         </div>

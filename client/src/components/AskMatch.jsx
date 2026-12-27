@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Mic, MicOff } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Mic, MicOff, Volume2, VolumeX } from 'lucide-react';
 import { apiRequest } from '../api';
 
 const QUICK_QUESTIONS = ['Top scorer?', 'Best bowler?', 'Sixes so far?'];
@@ -10,12 +10,41 @@ export default function AskMatch({ matchId }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [listening, setListening] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
 
-  async function submitQuestion(qText) {
+  useEffect(() => {
+    return () => {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
+
+  function speakText(text) {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window) || !text) return;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'en-IN';
+    utterance.rate = 1.02;
+    utterance.onstart = () => setSpeaking(true);
+    utterance.onend = () => setSpeaking(false);
+    utterance.onerror = () => setSpeaking(false);
+    window.speechSynthesis.speak(utterance);
+  }
+
+  function stopSpeaking() {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setSpeaking(false);
+  }
+
+  async function submitQuestion(qText, shouldSpeak = false) {
     const q = (qText ?? question).trim();
     if (!q) return;
     setLoading(true);
     setError(null);
+    stopSpeaking();
     try {
       const data = await apiRequest(`/api/matches/${matchId}/ask`, {
         method: 'POST',
@@ -23,6 +52,9 @@ export default function AskMatch({ matchId }) {
       });
       setAnswer(data.answer);
       setQuestion(q);
+      if (shouldSpeak) {
+        speakText(data.answer);
+      }
     } catch (err) {
       setError(err.message);
     } finally {
@@ -37,6 +69,7 @@ export default function AskMatch({ matchId }) {
       return;
     }
 
+    stopSpeaking();
     const recognition = new SpeechRecognition();
     recognition.lang = 'en-IN';
     recognition.interimResults = false;
@@ -49,7 +82,8 @@ export default function AskMatch({ matchId }) {
       const transcript = event.results?.[0]?.[0]?.transcript || '';
       if (transcript) {
         setQuestion(transcript);
-        submitQuestion(transcript);
+        // Auto-speak the reply back when the user asked via voice!
+        submitQuestion(transcript, true);
       }
     };
     recognition.onerror = () => {
@@ -134,9 +168,22 @@ export default function AskMatch({ matchId }) {
       {!loading && answer && (
         <div
           role="status"
-          className="rounded-2xl bg-[#F4F6FB] border border-slate-200/80 p-3 text-xs text-[#0D1530] leading-relaxed"
+          className="rounded-2xl bg-[#F4F6FB] border border-slate-200/80 p-3 text-xs text-[#0D1530] leading-relaxed flex items-start justify-between gap-2"
         >
-          {answer}
+          <span className="flex-1">{answer}</span>
+          <button
+            type="button"
+            onClick={() => (speaking ? stopSpeaking() : speakText(answer))}
+            aria-label={speaking ? 'Stop reading answer' : 'Read answer aloud'}
+            title={speaking ? 'Stop speaking' : 'Listen to answer'}
+            className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition ${
+              speaking
+                ? 'border-[#2546F0] bg-[#2546F0] text-white'
+                : 'border-slate-200 bg-white text-slate-500 hover:border-[#2546F0] hover:text-[#2546F0]'
+            }`}
+          >
+            {speaking ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
+          </button>
         </div>
       )}
     </section>
